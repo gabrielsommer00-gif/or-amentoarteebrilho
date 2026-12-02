@@ -1,0 +1,6 @@
+{
+  "name": "ARTE & BRILHO | Orçamentos Internos",
+  "description": "Sistema interno de elaboração de orçamentos automotivos da Arte & Brilho Serviços Automotivos LTDA ME, com cálculo automático, geração de PDF A4 e envio via WhatsApp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

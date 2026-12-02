@@ -1,0 +1,133 @@
+import { useEffect, useMemo, useState } from 'react';
+import { QuoteSheet } from './components/QuoteSheet';
+import { SalespersonScreen } from './components/SalespersonScreen';
+import {
+  createInitialQuoteData,
+  getTodayIsoDate,
+  peekCurrentOrInitialOsNumber,
+  QuoteData,
+} from './types/quote';
+
+const STORAGE_KEY = 'arte_brilho_orcamento_v1';
+const STEP_STORAGE_KEY = 'arte_brilho_step_v1';
+
+type AppStep = 'salesperson' | 'quote';
+
+function loadSavedQuote(): QuoteData {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return createInitialQuoteData('');
+    const parsed = JSON.parse(raw) as Partial<QuoteData>;
+    const base = createInitialQuoteData(parsed.salesperson || '');
+    return {
+      ...base,
+      ...parsed,
+      osNumber: parsed.osNumber || peekCurrentOrInitialOsNumber(),
+      date: parsed.date || getTodayIsoDate(),
+      validityDays: parsed.validityDays || 30,
+      services:
+        Array.isArray(parsed.services) && parsed.services.length > 0
+          ? parsed.services
+          : base.services,
+    };
+  } catch {
+    return createInitialQuoteData('');
+  }
+}
+
+function loadSavedStep(initialQuote: QuoteData): AppStep {
+  try {
+    const savedStep = localStorage.getItem(STEP_STORAGE_KEY);
+    if (savedStep === 'quote' && initialQuote.salesperson) {
+      return 'quote';
+    }
+  } catch {
+    // Ignore storage error
+  }
+  return 'salesperson';
+}
+
+export default function App() {
+  const [quote, setQuote] = useState<QuoteData>(() => loadSavedQuote());
+  const [step, setStep] = useState<AppStep>(() => loadSavedStep(loadSavedQuote()));
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(quote));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [quote]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STEP_STORAGE_KEY, step);
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [step]);
+
+  const hasInProgressQuote = useMemo(() => {
+    if (
+      quote.clientName.trim() ||
+      quote.clientPhone.trim() ||
+      quote.vehicle.trim() ||
+      quote.plate.trim() ||
+      quote.observations.trim()
+    ) {
+      return true;
+    }
+    return quote.services.some(
+      (s) =>
+        s.martelinho ||
+        s.pintura ||
+        s.pecas.trim() !== '' ||
+        s.valor > 0 ||
+        s.isCustom
+    );
+  }, [quote]);
+
+  const handleSelectSalesperson = (name: string) => {
+    setQuote((prev) => ({
+      ...prev,
+      salesperson: name,
+    }));
+  };
+
+  const handleContinue = () => {
+    if (!quote.salesperson.trim()) return;
+    setStep('quote');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleBackToSalesperson = () => {
+    setStep('salesperson');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleResetQuote = () => {
+    const currentSalesperson = quote.salesperson;
+    setQuote(createInitialQuoteData(currentSalesperson, true));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  if (step === 'salesperson') {
+    return (
+      <SalespersonScreen
+        selectedSalesperson={quote.salesperson}
+        hasInProgressQuote={hasInProgressQuote}
+        onSelect={handleSelectSalesperson}
+        onContinue={handleContinue}
+      />
+    );
+  }
+
+  return (
+    <QuoteSheet
+      quote={quote}
+      onChange={setQuote}
+      onBackToSalesperson={handleBackToSalesperson}
+      onResetQuote={handleResetQuote}
+    />
+  );
+}
