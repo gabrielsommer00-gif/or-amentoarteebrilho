@@ -6,6 +6,7 @@ import {
   getTodayIsoDate,
   peekCurrentOrInitialOsNumber,
   QuoteData,
+  SALESPEOPLE,
 } from './types/quote';
 
 const STORAGE_KEY = 'arte_brilho_orcamento_v1';
@@ -18,10 +19,13 @@ function loadSavedQuote(): QuoteData {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return createInitialQuoteData('');
     const parsed = JSON.parse(raw) as Partial<QuoteData>;
-    const base = createInitialQuoteData(parsed.salesperson || '');
+    const isValidSalesperson = SALESPEOPLE.some((p) => p.name === parsed.salesperson);
+    const salesperson = isValidSalesperson ? parsed.salesperson || '' : '';
+    const base = createInitialQuoteData(salesperson);
     return {
       ...base,
       ...parsed,
+      salesperson,
       osNumber: parsed.osNumber || peekCurrentOrInitialOsNumber(),
       date: parsed.date || getTodayIsoDate(),
       validityDays: parsed.validityDays || 30,

@@ -54,11 +54,9 @@ export const COMPANY_INFO = {
 } as const;
 
 export const SALESPEOPLE: Salesperson[] = [
-  { id: 'carlos', name: 'Carlos Henrique', role: 'Consultor Técnico' },
-  { id: 'rafael', name: 'Rafael Martins', role: 'Consultor Técnico' },
-  { id: 'felipe', name: 'Felipe Andrade', role: 'Consultor Técnico' },
-  { id: 'marcos', name: 'Marcos Vinícius', role: 'Consultor Técnico' },
-  { id: 'eduardo', name: 'Eduardo Costa', role: 'Consultor Técnico' },
+  { id: 'bruno-reis', name: 'BRUNO REIS', role: 'Consultor Técnico' },
+  { id: 'samuel-santos', name: 'SAMUEL SANTOS', role: 'Consultor Técnico' },
+  { id: 'khoyo-franciscati', name: 'KHOYO FRANCISCATI', role: 'Consultor Técnico' },
 ];
 
 export const DEFAULT_SERVICE_NAMES: string[] = [
