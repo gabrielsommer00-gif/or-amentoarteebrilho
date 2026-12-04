@@ -19,8 +19,10 @@ function loadSavedQuote(): QuoteData {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return createInitialQuoteData('');
     const parsed = JSON.parse(raw) as Partial<QuoteData>;
-    const isValidSalesperson = SALESPEOPLE.some((p) => p.name === parsed.salesperson);
-    const salesperson = isValidSalesperson ? parsed.salesperson || '' : '';
+    const normalizedSalesperson =
+      parsed.salesperson === 'KHOYO FRANCISCATI' ? 'KHAYO FRANCISCATI' : parsed.salesperson;
+    const isValidSalesperson = SALESPEOPLE.some((p) => p.name === normalizedSalesperson);
+    const salesperson = isValidSalesperson ? normalizedSalesperson || '' : '';
     const base = createInitialQuoteData(salesperson);
     return {
       ...base,

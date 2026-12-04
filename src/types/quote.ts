@@ -56,7 +56,7 @@ export const COMPANY_INFO = {
 export const SALESPEOPLE: Salesperson[] = [
   { id: 'bruno-reis', name: 'BRUNO REIS', role: 'Consultor Técnico' },
   { id: 'samuel-santos', name: 'SAMUEL SANTOS', role: 'Consultor Técnico' },
-  { id: 'khoyo-franciscati', name: 'KHOYO FRANCISCATI', role: 'Consultor Técnico' },
+  { id: 'khayo-franciscati', name: 'KHAYO FRANCISCATI', role: 'Consultor Técnico' },
 ];
 
 export const DEFAULT_SERVICE_NAMES: string[] = [

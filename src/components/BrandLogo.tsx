@@ -61,21 +61,23 @@ export async function renderBrandLogoPngDataUrl(): Promise<{
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
-      const w = img.naturalWidth || 1344;
-      const h = img.naturalHeight || 756;
+      const natW = img.naturalWidth || 1344;
+      const natH = img.naturalHeight || 756;
+      const targetW = Math.min(640, natW);
+      const targetH = Math.round((targetW / natW) * natH);
       const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
+      canvas.width = targetW;
+      canvas.height = targetH;
       const ctx = canvas.getContext('2d');
       if (!ctx) {
         resolve({ dataUrl: '', aspectRatio: 16 / 9 });
         return;
       }
-      ctx.clearRect(0, 0, w, h);
-      ctx.drawImage(img, 0, 0, w, h);
+      ctx.clearRect(0, 0, targetW, targetH);
+      ctx.drawImage(img, 0, 0, targetW, targetH);
       resolve({
         dataUrl: canvas.toDataURL('image/png'),
-        aspectRatio: w / h,
+        aspectRatio: natW / natH,
       });
     };
     img.onerror = () => {
