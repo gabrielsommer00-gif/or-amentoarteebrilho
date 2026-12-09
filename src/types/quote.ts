@@ -47,8 +47,8 @@ export const COMPANY_INFO = {
   address: 'Pç. Jaime Pereira Galo, 28 - Olímpico - São Caetano do Sul',
   cnpj: '10.722.159/0001-73',
   email: 'esteticaartebrilho@gmail.com',
-  whatsappDisplay: '(11) 4227-1096',
-  whatsappInternational: '551142271096',
+  whatsappDisplay: '(11) 98276-9449',
+  whatsappInternational: '5511982769449',
   whatsappDefaultMessage:
     'Olá! Segue o orçamento da Arte & Brilho para conferência e encaminhamento ao cliente.',
 } as const;

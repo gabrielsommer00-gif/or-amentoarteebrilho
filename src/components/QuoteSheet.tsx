@@ -243,7 +243,7 @@ export const QuoteSheet: React.FC<QuoteSheetProps> = ({
       setNotice({
         type: 'info',
         title: 'PDF gerado e baixado para envio no WhatsApp',
-        detail: `O arquivo "${result.fileName}" foi salvo no aparelho. Toque em "Abrir WhatsApp (11) 4227-1096" abaixo e anexe o documento PDF na conversa.`,
+        detail: `O arquivo "${result.fileName}" foi salvo no aparelho. Toque em "Abrir WhatsApp ${COMPANY_INFO.whatsappDisplay}" abaixo e anexe o documento PDF na conversa.`,
         whatsappUrl: waUrl,
         downloadUrl: blobUrl,
         downloadName: result.fileName,
@@ -320,6 +320,8 @@ export const QuoteSheet: React.FC<QuoteSheetProps> = ({
                 <span>CNPJ: {COMPANY_INFO.cnpj}</span>
                 <span aria-hidden="true">·</span>
                 <span>E-mail: {COMPANY_INFO.email}</span>
+                <span aria-hidden="true">·</span>
+                <span>Tel. / WhatsApp: {COMPANY_INFO.whatsappDisplay}</span>
               </p>
             </div>
 
