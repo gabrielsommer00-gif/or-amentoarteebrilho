@@ -1,12 +1,17 @@
 import { jsPDF } from 'jspdf';
 import { renderBrandLogoPngDataUrl } from '../components/BrandLogo';
 import { COMPANY_INFO, QuoteData, ServiceRow } from '../types/quote';
+import { SalespersonSignatureRecord } from '../types/signatures';
 import {
   addDaysToIsoDateBR,
   buildPdfFileName,
   formatBRL,
   formatIsoDateToBR,
 } from './formatters';
+import {
+  getExclusiveSignatureForSalesperson,
+  loadSignaturePngForPdf,
+} from './signatureRegistry';
 
 export interface GeneratedPdfResult {
   blob: Blob;
@@ -45,9 +50,15 @@ function isRowActive(row: ServiceRow): boolean {
   );
 }
 
+export interface GeneratePdfOptions {
+  preloadedLogo?: { dataUrl: string; aspectRatio: number };
+  preloadedSignature?: { dataUrl: string; aspectRatio: number } | null;
+  signatureRecords?: SalespersonSignatureRecord[];
+}
+
 export async function generateQuotePdf(
   quote: QuoteData,
-  preloadedLogo?: { dataUrl: string; aspectRatio: number }
+  optionsOrLogo?: GeneratePdfOptions | { dataUrl: string; aspectRatio: number }
 ): Promise<GeneratedPdfResult> {
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -56,8 +67,23 @@ export async function generateQuotePdf(
     compress: true,
   });
 
+  const isLegacyLogo =
+    optionsOrLogo && 'dataUrl' in optionsOrLogo && 'aspectRatio' in optionsOrLogo;
+  const options: GeneratePdfOptions = isLegacyLogo
+    ? { preloadedLogo: optionsOrLogo }
+    : (optionsOrLogo as GeneratePdfOptions) || {};
+
   const { dataUrl: logoPng, aspectRatio } =
-    preloadedLogo ?? (await renderBrandLogoPngDataUrl());
+    options.preloadedLogo ?? (await renderBrandLogoPngDataUrl());
+
+  const exclusiveRecord = getExclusiveSignatureForSalesperson(
+    quote.salesperson,
+    options.signatureRecords
+  );
+  const salespersonSigPng =
+    options.preloadedSignature !== undefined
+      ? options.preloadedSignature
+      : await loadSignaturePngForPdf(exclusiveRecord);
 
   const formattedDate = formatIsoDateToBR(quote.date);
   const validityDays = quote.validityDays || 30;
@@ -538,7 +564,7 @@ export async function generateQuotePdf(
   const leftSigCenter = MARGIN + CONTENT_W * 0.25;
   const rightSigCenter = MARGIN + CONTENT_W * 0.75;
 
-  // Left: Company / Technician drawn signature or typed name
+  // Left: Manual technician signature if drawn, otherwise exclusive registered salesperson signature
   if (quote.techSignatureImage) {
     try {
       doc.addImage(
@@ -549,6 +575,23 @@ export async function generateQuotePdf(
         52,
         14
       );
+    } catch {
+      // Ignore malformed signature image
+    }
+  } else if (salespersonSigPng && salespersonSigPng.dataUrl) {
+    try {
+      const maxW = 54;
+      const maxH = 14.5;
+      const ratio = salespersonSigPng.aspectRatio || 2.8;
+      let drawW = maxH * ratio;
+      let drawH = maxH;
+      if (drawW > maxW) {
+        drawW = maxW;
+        drawH = maxW / ratio;
+      }
+      const sigX = leftSigCenter - drawW / 2;
+      const sigDrawY = sigY + 17.5 - drawH - 1.2;
+      doc.addImage(salespersonSigPng.dataUrl, 'PNG', sigX, sigDrawY, drawW, drawH);
     } catch {
       // Ignore malformed signature image
     }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { QuoteSheet } from './components/QuoteSheet';
 import { SalespersonScreen } from './components/SalespersonScreen';
+import { SignatureManagementModal } from './components/SignatureManagementModal';
 import {
   createInitialQuoteData,
   getTodayIsoDate,
@@ -8,6 +9,8 @@ import {
   QuoteData,
   SALESPEOPLE,
 } from './types/quote';
+import { SalespersonSignatureRecord } from './types/signatures';
+import { loadSignatureRecords, saveSignatureRecords } from './utils/signatureRegistry';
 
 const STORAGE_KEY = 'arte_brilho_orcamento_v1';
 const STEP_STORAGE_KEY = 'arte_brilho_step_v1';
@@ -56,6 +59,10 @@ function loadSavedStep(initialQuote: QuoteData): AppStep {
 export default function App() {
   const [quote, setQuote] = useState<QuoteData>(() => loadSavedQuote());
   const [step, setStep] = useState<AppStep>(() => loadSavedStep(loadSavedQuote()));
+  const [signatureRecords, setSignatureRecords] = useState<SalespersonSignatureRecord[]>(() =>
+    loadSignatureRecords()
+  );
+  const [showSignatureManagement, setShowSignatureManagement] = useState(false);
 
   useEffect(() => {
     try {
@@ -72,6 +79,10 @@ export default function App() {
       // Ignore storage quota errors
     }
   }, [step]);
+
+  useEffect(() => {
+    saveSignatureRecords(signatureRecords);
+  }, [signatureRecords]);
 
   const hasInProgressQuote = useMemo(() => {
     if (
@@ -117,23 +128,36 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  if (step === 'salesperson') {
-    return (
-      <SalespersonScreen
-        selectedSalesperson={quote.salesperson}
-        hasInProgressQuote={hasInProgressQuote}
-        onSelect={handleSelectSalesperson}
-        onContinue={handleContinue}
-      />
-    );
-  }
-
   return (
-    <QuoteSheet
-      quote={quote}
-      onChange={setQuote}
-      onBackToSalesperson={handleBackToSalesperson}
-      onResetQuote={handleResetQuote}
-    />
+    <>
+      {step === 'salesperson' ? (
+        <SalespersonScreen
+          selectedSalesperson={quote.salesperson}
+          hasInProgressQuote={hasInProgressQuote}
+          onSelect={handleSelectSalesperson}
+          onContinue={handleContinue}
+          onOpenSignatureManagement={() => setShowSignatureManagement(true)}
+        />
+      ) : (
+        <QuoteSheet
+          quote={quote}
+          signatureRecords={signatureRecords}
+          onChange={setQuote}
+          onBackToSalesperson={handleBackToSalesperson}
+          onResetQuote={handleResetQuote}
+          onOpenSignatureManagement={() => setShowSignatureManagement(true)}
+        />
+      )}
+
+      {showSignatureManagement && (
+        <SignatureManagementModal
+          records={signatureRecords}
+          activeQuoteSalesperson={quote.salesperson}
+          activeQuoteOsNumber={quote.osNumber}
+          onUpdateRecords={setSignatureRecords}
+          onClose={() => setShowSignatureManagement(false)}
+        />
+      )}
+    </>
   );
 }

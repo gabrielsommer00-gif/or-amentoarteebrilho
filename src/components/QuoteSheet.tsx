@@ -4,6 +4,7 @@ import {
   Check,
   Download,
   ExternalLink,
+  FileSignature,
   FileText,
   Loader2,
   MessageCircle,
@@ -14,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { COMPANY_INFO, QuoteData, ServiceRow } from '../types/quote';
+import { SalespersonSignatureRecord } from '../types/signatures';
 import {
   addDaysToIsoDateBR,
   formatBRL,
@@ -23,14 +25,17 @@ import {
   parseCurrencyInput,
 } from '../utils/formatters';
 import { GeneratedPdfResult, generateQuotePdf } from '../utils/pdfGenerator';
+import { getExclusiveSignatureForSalesperson } from '../utils/signatureRegistry';
 import { BrandLogo } from './BrandLogo';
 import { SignaturePadModal } from './SignaturePadModal';
 
 interface QuoteSheetProps {
   quote: QuoteData;
+  signatureRecords: SalespersonSignatureRecord[];
   onChange: (updater: (prev: QuoteData) => QuoteData) => void;
   onBackToSalesperson: () => void;
   onResetQuote: () => void;
+  onOpenSignatureManagement: () => void;
 }
 
 interface ActionNotice {
@@ -44,9 +49,11 @@ interface ActionNotice {
 
 export const QuoteSheet: React.FC<QuoteSheetProps> = ({
   quote,
+  signatureRecords,
   onChange,
   onBackToSalesperson,
   onResetQuote,
+  onOpenSignatureManagement,
 }) => {
   const [signatureTarget, setSignatureTarget] = useState<'tech' | 'client' | null>(null);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
@@ -54,6 +61,11 @@ export const QuoteSheet: React.FC<QuoteSheetProps> = ({
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [pdfPreview, setPdfPreview] = useState<GeneratedPdfResult | null>(null);
   const [notice, setNotice] = useState<ActionNotice | null>(null);
+
+  const exclusiveSignature = useMemo(
+    () => getExclusiveSignatureForSalesperson(quote.salesperson, signatureRecords),
+    [quote.salesperson, signatureRecords]
+  );
 
   const totalAmount = useMemo(
     () => quote.services.reduce((sum, item) => sum + (Number(item.valor) || 0), 0),
@@ -159,7 +171,7 @@ export const QuoteSheet: React.FC<QuoteSheetProps> = ({
     setIsGeneratingPdf(true);
     setNotice(null);
     try {
-      const result = await generateQuotePdf(quote);
+      const result = await generateQuotePdf(quote, { signatureRecords });
       triggerDownloadBlob(result.blob, result.fileName);
       setPdfPreview(result);
       setNotice({
@@ -182,7 +194,7 @@ export const QuoteSheet: React.FC<QuoteSheetProps> = ({
     setIsSendingWhatsapp(true);
     setNotice(null);
     try {
-      const result = await generateQuotePdf(quote);
+      const result = await generateQuotePdf(quote, { signatureRecords });
       const pdfFile = new File([result.blob], result.fileName, {
         type: 'application/pdf',
       });
@@ -932,7 +944,7 @@ export const QuoteSheet: React.FC<QuoteSheetProps> = ({
                     </button>
                   </div>
 
-                  {quote.techSignatureImage && (
+                  {quote.techSignatureImage ? (
                     <div className="mb-2.5 relative border border-white/15 bg-white rounded-lg p-1.5 flex items-center justify-center">
                       <img
                         src={quote.techSignatureImage}
@@ -948,6 +960,22 @@ export const QuoteSheet: React.FC<QuoteSheetProps> = ({
                         <X className="w-3.5 h-3.5" />
                       </button>
                     </div>
+                  ) : exclusiveSignature ? (
+                    <div className="mb-2.5 rounded-lg border border-[#D4AF37]/30 bg-[#FAF9F5] p-2 flex flex-col items-center justify-center">
+                      <img
+                        src={exclusiveSignature.digitalImageSrc}
+                        alt={`Assinatura exclusiva de ${exclusiveSignature.salespersonName}`}
+                        referrerPolicy="no-referrer"
+                        className="h-14 max-w-full object-contain"
+                      />
+                      <span className="mt-1 text-[10px] font-semibold text-[#52525B]">
+                        Assinatura exclusiva vinculada · {exclusiveSignature.id}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="mb-2.5 rounded-lg border border-white/10 bg-[#0C0E13] px-3 py-2 text-[11px] text-[#A1A1AA]">
+                      Assinatura automática do vendedor inativa no gerenciamento.
+                    </div>
                   )}
 
                   <input
@@ -955,7 +983,7 @@ export const QuoteSheet: React.FC<QuoteSheetProps> = ({
                     type="text"
                     value={quote.techSignatureName}
                     onChange={(e) => updateField('techSignatureName', e.target.value)}
-                    placeholder="Nome / identificação do técnico"
+                    placeholder="Nome / identificação do técnico (opcional)"
                     className="w-full min-h-[42px] px-3 text-sm text-[#F4F4F5] placeholder:text-[#52525B] bg-[#0C0E13] border border-white/10 rounded-lg focus:outline-none focus:border-[#D4AF37]"
                   />
                 </div>
@@ -1146,14 +1174,24 @@ export const QuoteSheet: React.FC<QuoteSheetProps> = ({
                 Destino WhatsApp da empresa:{' '}
                 <strong className="text-[#E7C86A]">{COMPANY_INFO.whatsappDisplay}</strong>
               </span>
-              <button
-                type="button"
-                onClick={() => setShowResetConfirm(true)}
-                className="min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold text-[#D4D4D8] hover:text-[#E7C86A] hover:bg-white/5 inline-flex items-center gap-1.5 transition-colors"
-              >
-                <RotateCcw className="w-3.5 h-3.5 text-[#22D3EE]/80" />
-                <span>Iniciar novo orçamento</span>
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={onOpenSignatureManagement}
+                  className="min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold text-[#D4D4D8] hover:text-[#E7C86A] hover:bg-white/5 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <FileSignature className="w-3.5 h-3.5 text-[#22D3EE]" />
+                  <span>Gerenciamento de Assinaturas</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowResetConfirm(true)}
+                  className="min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold text-[#D4D4D8] hover:text-[#E7C86A] hover:bg-white/5 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 text-[#22D3EE]/80" />
+                  <span>Iniciar novo orçamento</span>
+                </button>
+              </div>
             </div>
           </section>
         </article>

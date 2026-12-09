@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Check, UserCheck } from 'lucide-react';
+import { ArrowRight, Check, FileSignature, UserCheck } from 'lucide-react';
 import { COMPANY_INFO, SALESPEOPLE } from '../types/quote';
 import { BrandLogo } from './BrandLogo';
 
@@ -8,6 +8,7 @@ interface SalespersonScreenProps {
   hasInProgressQuote: boolean;
   onSelect: (name: string) => void;
   onContinue: () => void;
+  onOpenSignatureManagement: () => void;
 }
 
 export const SalespersonScreen: React.FC<SalespersonScreenProps> = ({
@@ -15,6 +16,7 @@ export const SalespersonScreen: React.FC<SalespersonScreenProps> = ({
   hasInProgressQuote,
   onSelect,
   onContinue,
+  onOpenSignatureManagement,
 }) => {
   const canContinue = selectedSalesperson.trim().length > 0;
 
@@ -112,6 +114,17 @@ export const SalespersonScreen: React.FC<SalespersonScreenProps> = ({
                 Há um orçamento em preenchimento salvo neste aparelho. Ao continuar, os dados serão mantidos.
               </p>
             )}
+
+            <div className="mt-4 pt-4 border-t border-white/10 flex justify-center">
+              <button
+                type="button"
+                onClick={onOpenSignatureManagement}
+                className="min-h-[42px] px-4 py-2 rounded-xl border border-white/10 bg-[#161A23] text-xs font-semibold text-[#D4D4D8] hover:border-[#D4AF37]/50 hover:text-[#E7C86A] inline-flex items-center gap-2 transition-colors cursor-pointer"
+              >
+                <FileSignature className="w-4 h-4 text-[#22D3EE] shrink-0" />
+                <span>Gerenciamento de Assinaturas</span>
+              </button>
+            </div>
           </div>
         </section>
 
