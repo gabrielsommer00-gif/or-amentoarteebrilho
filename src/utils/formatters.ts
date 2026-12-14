@@ -51,7 +51,11 @@ export function parseCurrencyInput(raw: string): number {
 }
 
 export function formatPhoneBR(raw: string): string {
-  const digits = raw.replace(/\D/g, '').slice(0, 11);
+  let digits = raw.replace(/\D/g, '');
+  if (digits.startsWith('55') && digits.length >= 12) {
+    digits = digits.slice(2);
+  }
+  digits = digits.slice(0, 11);
   if (digits.length === 0) return '';
   if (digits.length <= 2) return `(${digits}`;
   if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
@@ -59,6 +63,91 @@ export function formatPhoneBR(raw: string): string {
     return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
   }
   return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+}
+
+export interface NormalizedBrazilPhone {
+  isEmpty: boolean;
+  isValid: boolean;
+  nationalDigits: string;
+  internationalDigits: string;
+  nationalFormatted: string;
+  internationalFormatted: string;
+  error?: string;
+}
+
+/**
+ * Validates and normalizes Brazilian telephone/WhatsApp numbers to include
+ * country code 55 (e.g. "(11) 98276-9449" -> "5511982769449").
+ */
+export function normalizeBrazilPhone(raw: string): NormalizedBrazilPhone {
+  const stripped = (raw || '').replace(/\D/g, '');
+  if (!stripped) {
+    return {
+      isEmpty: true,
+      isValid: true,
+      nationalDigits: '',
+      internationalDigits: '',
+      nationalFormatted: '',
+      internationalFormatted: '',
+    };
+  }
+
+  let national = stripped;
+  if (national.startsWith('55') && (national.length === 12 || national.length === 13)) {
+    national = national.slice(2);
+  }
+  if (national.startsWith('0') && national.length >= 11) {
+    national = national.slice(1);
+  }
+
+  if (national.length < 10 || national.length > 11) {
+    return {
+      isEmpty: false,
+      isValid: false,
+      nationalDigits: national,
+      internationalDigits: '',
+      nationalFormatted: formatPhoneBR(national),
+      internationalFormatted: '',
+      error: 'Informe DDD + número com 10 ou 11 dígitos (ex.: (11) 99999-9999).',
+    };
+  }
+
+  const ddd = Number.parseInt(national.slice(0, 2), 10);
+  if (!Number.isFinite(ddd) || ddd < 11 || ddd > 99) {
+    return {
+      isEmpty: false,
+      isValid: false,
+      nationalDigits: national,
+      internationalDigits: '',
+      nationalFormatted: formatPhoneBR(national),
+      internationalFormatted: '',
+      error: 'DDD brasileiro inválido.',
+    };
+  }
+
+  const nationalFormatted = formatPhoneBR(national);
+  const internationalDigits = `55${national}`;
+  const internationalFormatted = `+55 ${nationalFormatted}`;
+
+  return {
+    isEmpty: false,
+    isValid: true,
+    nationalDigits: national,
+    internationalDigits,
+    nationalFormatted,
+    internationalFormatted,
+  };
+}
+
+export function getClientTargetWhatsapp(
+  clientWhatsapp?: string,
+  clientPhone?: string
+): NormalizedBrazilPhone {
+  const wa = normalizeBrazilPhone(clientWhatsapp || '');
+  if (!wa.isEmpty && wa.isValid) return wa;
+  const phone = normalizeBrazilPhone(clientPhone || '');
+  if (!phone.isEmpty && phone.isValid) return phone;
+  return !wa.isEmpty ? wa : phone;
 }
 
 export function formatPlateBR(raw: string): string {

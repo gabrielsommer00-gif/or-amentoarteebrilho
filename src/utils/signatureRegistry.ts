@@ -68,15 +68,28 @@ export function saveSignatureRecords(records: SalespersonSignatureRecord[]): voi
  * Never returns another salesperson's signature.
  */
 export function getExclusiveSignatureForSalesperson(
-  salespersonName: string,
+  salespersonNameOrId: string,
   records: SalespersonSignatureRecord[] = loadSignatureRecords()
 ): SalespersonSignatureRecord | null {
-  const normalized = salespersonName.trim().toUpperCase();
+  const normalized = salespersonNameOrId.trim().toUpperCase();
   if (!normalized) return null;
 
-  const match = records.find(
-    (rec) => rec.salespersonName.trim().toUpperCase() === normalized
+  let match = records.find(
+    (rec) =>
+      rec.salespersonName.trim().toUpperCase() === normalized ||
+      rec.salespersonId.trim().toUpperCase() === normalized
   );
+
+  if (!match) {
+    if (normalized === 'BRUNO' || normalized.startsWith('BRUNO ')) {
+      match = records.find((rec) => rec.salespersonId === 'bruno-reis');
+    } else if (normalized === 'SAMUEL' || normalized.startsWith('SAMUEL ')) {
+      match = records.find((rec) => rec.salespersonId === 'samuel-santos');
+    } else if (normalized === 'KHAYO' || normalized.startsWith('KHAYO ')) {
+      match = records.find((rec) => rec.salespersonId === 'khayo-franciscati');
+    }
+  }
+
   if (!match) return null;
   if (!match.active) return null;
   return match;
