@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  ClipboardCheck,
   FileSignature,
   PenTool,
   Plus,
@@ -24,7 +23,6 @@ import {
   addDaysToIsoDateBR,
   formatBRL,
   formatBRLNumberOnly,
-  formatIsoDateToBR,
   normalizeBrazilPhone,
   parseCurrencyInput,
 } from '../utils/formatters';
@@ -35,7 +33,6 @@ import {
 } from '../utils/quoteCalculations';
 import { getExclusiveSignatureForSalesperson } from '../utils/signatureRegistry';
 import { BrandLogo } from './BrandLogo';
-import { FunilariaSection } from './FunilariaSection';
 import { SignaturePadModal } from './SignaturePadModal';
 import { QuoteFlowStep, StepProgressBar } from './StepProgressBar';
 
@@ -102,7 +99,8 @@ export const QuoteSheet: React.FC<QuoteSheetProps> = ({
         row.name.toLowerCase().includes(q) ||
         row.pecas.toLowerCase().includes(q) ||
         row.martelinhoNote.toLowerCase().includes(q) ||
-        row.pinturaNote.toLowerCase().includes(q)
+        row.pinturaNote.toLowerCase().includes(q) ||
+        row.funilariaNote.toLowerCase().includes(q)
       );
     });
   }, [quote.services, serviceSearch, serviceFilterMode]);
@@ -200,6 +198,8 @@ export const QuoteSheet: React.FC<QuoteSheetProps> = ({
         martelinhoNote: '',
         pintura: false,
         pinturaNote: '',
+        funilaria: false,
+        funilariaNote: '',
         pecas: '',
         valor: 0,
         valorInput: '',
@@ -227,7 +227,7 @@ export const QuoteSheet: React.FC<QuoteSheetProps> = ({
     }
     if (totals.lineItems.length === 0) {
       setFinalizeWarning(
-        'Adicione ou preencha ao menos um serviço ou peça de funilaria antes de finalizar o orçamento.'
+        'Adicione ou preencha ao menos um serviço antes de finalizar o orçamento.'
       );
       return;
     }
@@ -314,9 +314,6 @@ export const QuoteSheet: React.FC<QuoteSheetProps> = ({
               <h2 className="font-display text-xs sm:text-sm font-bold uppercase tracking-[0.14em] text-[#E7C86A]">
                 Seção A · Identificação do Orçamento
               </h2>
-              <span className="text-[11px] text-[#A1A1AA]">
-                Tela 3 · Orçamento Completo
-              </span>
             </div>
 
             {/* Editable O.S. Number & Date + Quick Seller/Client Summary */}
@@ -454,7 +451,7 @@ export const QuoteSheet: React.FC<QuoteSheetProps> = ({
             <div className="px-4 sm:px-6 py-3.5 bg-[#0C0E13] border-b border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="font-display text-xs sm:text-sm font-bold uppercase tracking-[0.14em] text-[#E7C86A]">
-                  Seção B · Seleção de Serviços
+                  Seção B · Serviços (Martelinho, Pintura e Funilaria)
                 </h2>
                 <span className="text-xs font-medium text-[#22D3EE]/90">
                   {totals.activeServices.length === 1
@@ -527,16 +524,19 @@ export const QuoteSheet: React.FC<QuoteSheetProps> = ({
                   <table className="w-full border-collapse text-left">
                     <thead>
                       <tr className="bg-[#161A23] border-b border-white/10 text-[11px] font-bold uppercase tracking-wider text-[#D4AF37]">
-                        <th className="py-3 px-4 border-r border-white/10 w-[30%]">
+                        <th className="py-3 px-4 border-r border-white/10 w-[26%]">
                           Serviço / Item
                         </th>
-                        <th className="py-3 px-2 border-r border-white/10 text-center w-[15%]">
+                        <th className="py-3 px-2 border-r border-white/10 text-center w-[12%]">
                           Martelinho
                         </th>
-                        <th className="py-3 px-2 border-r border-white/10 text-center w-[15%]">
+                        <th className="py-3 px-2 border-r border-white/10 text-center w-[12%]">
                           Pintura
                         </th>
-                        <th className="py-3 px-3 border-r border-white/10 w-[24%]">Peças</th>
+                        <th className="py-3 px-2 border-r border-white/10 text-center w-[12%]">
+                          Funilaria
+                        </th>
+                        <th className="py-3 px-3 border-r border-white/10 w-[22%]">Peças</th>
                         <th className="py-3 px-4 text-right w-[16%]">Valor (R$)</th>
                       </tr>
                     </thead>
@@ -660,6 +660,39 @@ export const QuoteSheet: React.FC<QuoteSheetProps> = ({
                               </div>
                             </td>
 
+                            {/* Funilaria */}
+                            <td className="py-2 px-2 border-r border-white/8 align-middle">
+                              <div className="flex flex-col items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  role="checkbox"
+                                  aria-checked={row.funilaria}
+                                  aria-label={`Funilaria - ${row.name || 'Serviço personalizado'}`}
+                                  onClick={() =>
+                                    updateService(row.id, { funilaria: !row.funilaria })
+                                  }
+                                  className={`w-9 h-9 rounded-lg border flex items-center justify-center transition-all cursor-pointer ${
+                                    row.funilaria
+                                      ? 'bg-gradient-to-br from-[#E8CA6B] to-[#C2972B] border-[#E8CA6B] text-[#090B10] shadow-[0_0_14px_rgba(212,175,55,0.28)]'
+                                      : 'bg-[#0C0E13] border-white/20 text-transparent hover:border-[#D4AF37]/60'
+                                  }`}
+                                >
+                                  <Check className="w-4 h-4 stroke-[2.75]" />
+                                </button>
+                                {(row.funilaria || row.funilariaNote) && (
+                                  <input
+                                    type="text"
+                                    value={row.funilariaNote}
+                                    onChange={(e) =>
+                                      updateService(row.id, { funilariaNote: e.target.value })
+                                    }
+                                    placeholder="Detalhe..."
+                                    className="w-full text-[11px] text-center px-1.5 py-0.5 bg-[#0C0E13] border border-white/15 rounded text-[#E4E4E7] placeholder:text-[#52525B] focus:outline-none focus:border-[#D4AF37]"
+                                  />
+                                )}
+                              </div>
+                            </td>
+
                             {/* Peças */}
                             <td className="py-2 px-2.5 border-r border-white/8 align-middle">
                               <input
@@ -771,21 +804,21 @@ export const QuoteSheet: React.FC<QuoteSheetProps> = ({
                           </div>
                         </div>
 
-                        <div className="mt-2.5 grid grid-cols-2 gap-2">
+                        <div className="mt-2.5 grid grid-cols-3 gap-1.5">
                           <button
                             type="button"
                             role="checkbox"
                             aria-checked={row.martelinho}
                             onClick={() => updateService(row.id, { martelinho: !row.martelinho })}
-                            className={`min-h-[44px] px-3 rounded-lg border text-xs font-bold flex items-center justify-between gap-2 transition-all ${
+                            className={`min-h-[44px] px-2 rounded-lg border text-[11px] font-bold flex items-center justify-between gap-1 transition-all ${
                               row.martelinho
                                 ? 'bg-gradient-to-r from-[#E8CA6B] to-[#C2972B] border-[#E8CA6B] text-[#090B10]'
                                 : 'bg-[#0C0E13] border-white/15 text-[#D4D4D8]'
                             }`}
                           >
-                            <span>Martelinho</span>
+                            <span className="truncate">Martelinho</span>
                             <span
-                              className={`w-4 h-4 rounded-xs border flex items-center justify-center ${
+                              className={`w-4 h-4 rounded-xs border flex items-center justify-center shrink-0 ${
                                 row.martelinho
                                   ? 'bg-[#090B10] border-[#090B10] text-[#E8CA6B]'
                                   : 'border-white/30'
@@ -800,15 +833,15 @@ export const QuoteSheet: React.FC<QuoteSheetProps> = ({
                             role="checkbox"
                             aria-checked={row.pintura}
                             onClick={() => updateService(row.id, { pintura: !row.pintura })}
-                            className={`min-h-[44px] px-3 rounded-lg border text-xs font-bold flex items-center justify-between gap-2 transition-all ${
+                            className={`min-h-[44px] px-2 rounded-lg border text-[11px] font-bold flex items-center justify-between gap-1 transition-all ${
                               row.pintura
                                 ? 'bg-gradient-to-r from-[#E8CA6B] to-[#C2972B] border-[#E8CA6B] text-[#090B10]'
                                 : 'bg-[#0C0E13] border-white/15 text-[#D4D4D8]'
                             }`}
                           >
-                            <span>Pintura</span>
+                            <span className="truncate">Pintura</span>
                             <span
-                              className={`w-4 h-4 rounded-xs border flex items-center justify-center ${
+                              className={`w-4 h-4 rounded-xs border flex items-center justify-center shrink-0 ${
                                 row.pintura
                                   ? 'bg-[#090B10] border-[#090B10] text-[#E8CA6B]'
                                   : 'border-white/30'
@@ -817,36 +850,71 @@ export const QuoteSheet: React.FC<QuoteSheetProps> = ({
                               {row.pintura && <Check className="w-3 h-3 stroke-[3]" />}
                             </span>
                           </button>
+
+                          <button
+                            type="button"
+                            role="checkbox"
+                            aria-checked={row.funilaria}
+                            onClick={() => updateService(row.id, { funilaria: !row.funilaria })}
+                            className={`min-h-[44px] px-2 rounded-lg border text-[11px] font-bold flex items-center justify-between gap-1 transition-all ${
+                              row.funilaria
+                                ? 'bg-gradient-to-r from-[#E8CA6B] to-[#C2972B] border-[#E8CA6B] text-[#090B10]'
+                                : 'bg-[#0C0E13] border-white/15 text-[#D4D4D8]'
+                            }`}
+                          >
+                            <span className="truncate">Funilaria</span>
+                            <span
+                              className={`w-4 h-4 rounded-xs border flex items-center justify-center shrink-0 ${
+                                row.funilaria
+                                  ? 'bg-[#090B10] border-[#090B10] text-[#E8CA6B]'
+                                  : 'border-white/30'
+                              }`}
+                            >
+                              {row.funilaria && <Check className="w-3 h-3 stroke-[3]" />}
+                            </span>
+                          </button>
                         </div>
 
-                        {(row.martelinho || row.pintura || row.martelinhoNote || row.pinturaNote) && (
-                          <div className="mt-2 grid grid-cols-2 gap-2">
-                            <div>
-                              {(row.martelinho || row.martelinhoNote) && (
-                                <input
-                                  type="text"
-                                  value={row.martelinhoNote}
-                                  onChange={(e) =>
-                                    updateService(row.id, { martelinhoNote: e.target.value })
-                                  }
-                                  placeholder="Detalhe martelinho..."
-                                  className="w-full min-h-[38px] px-2.5 text-xs bg-[#0C0E13] border border-white/15 rounded-lg text-[#F4F4F5] placeholder:text-[#52525B] focus:outline-none focus:border-[#D4AF37]"
-                                />
-                              )}
-                            </div>
-                            <div>
-                              {(row.pintura || row.pinturaNote) && (
-                                <input
-                                  type="text"
-                                  value={row.pinturaNote}
-                                  onChange={(e) =>
-                                    updateService(row.id, { pinturaNote: e.target.value })
-                                  }
-                                  placeholder="Detalhe pintura..."
-                                  className="w-full min-h-[38px] px-2.5 text-xs bg-[#0C0E13] border border-white/15 rounded-lg text-[#F4F4F5] placeholder:text-[#52525B] focus:outline-none focus:border-[#D4AF37]"
-                                />
-                              )}
-                            </div>
+                        {(row.martelinho ||
+                          row.pintura ||
+                          row.funilaria ||
+                          row.martelinhoNote ||
+                          row.pinturaNote ||
+                          row.funilariaNote) && (
+                          <div className="mt-2 space-y-1.5">
+                            {(row.martelinho || row.martelinhoNote) && (
+                              <input
+                                type="text"
+                                value={row.martelinhoNote}
+                                onChange={(e) =>
+                                  updateService(row.id, { martelinhoNote: e.target.value })
+                                }
+                                placeholder="Detalhe martelinho..."
+                                className="w-full min-h-[38px] px-2.5 text-xs bg-[#0C0E13] border border-white/15 rounded-lg text-[#F4F4F5] placeholder:text-[#52525B] focus:outline-none focus:border-[#D4AF37]"
+                              />
+                            )}
+                            {(row.pintura || row.pinturaNote) && (
+                              <input
+                                type="text"
+                                value={row.pinturaNote}
+                                onChange={(e) =>
+                                  updateService(row.id, { pinturaNote: e.target.value })
+                                }
+                                placeholder="Detalhe pintura..."
+                                className="w-full min-h-[38px] px-2.5 text-xs bg-[#0C0E13] border border-white/15 rounded-lg text-[#F4F4F5] placeholder:text-[#52525B] focus:outline-none focus:border-[#D4AF37]"
+                              />
+                            )}
+                            {(row.funilaria || row.funilariaNote) && (
+                              <input
+                                type="text"
+                                value={row.funilariaNote}
+                                onChange={(e) =>
+                                  updateService(row.id, { funilariaNote: e.target.value })
+                                }
+                                placeholder="Detalhe funilaria (recuperação, alinhamento, substituição)..."
+                                className="w-full min-h-[38px] px-2.5 text-xs bg-[#0C0E13] border border-white/15 rounded-lg text-[#F4F4F5] placeholder:text-[#52525B] focus:outline-none focus:border-[#D4AF37]"
+                              />
+                            )}
                           </div>
                         )}
 
@@ -880,23 +948,12 @@ export const QuoteSheet: React.FC<QuoteSheetProps> = ({
           </section>
 
           {/* ===============================================================
-              SEÇÃO C — FUNILARIA (5 exclusive categories & 10 parts)
-              =============================================================== */}
-          <FunilariaSection
-            items={quote.funilariaItems || []}
-            onChange={(nextItems) => {
-              setFinalizeWarning('');
-              updateField('funilariaItems', nextItems);
-            }}
-          />
-
-          {/* ===============================================================
-              SEÇÃO D — COMPOSIÇÃO DOS PREÇOS
+              SEÇÃO C — COMPOSIÇÃO DOS PREÇOS
               =============================================================== */}
           <section className="border-t border-white/10 bg-[#0F131A]">
             <div className="px-4 sm:px-6 py-3.5 bg-[#0C0E13] border-b border-white/10 flex items-center justify-between gap-2">
               <h2 className="font-display text-xs sm:text-sm font-bold uppercase tracking-[0.14em] text-[#E7C86A]">
-                Seção D · Composição dos Preços
+                Seção C · Composição dos Preços
               </h2>
               <span className="text-xs text-[#A1A1AA]">
                 {totals.lineItems.length}{' '}
@@ -907,7 +964,7 @@ export const QuoteSheet: React.FC<QuoteSheetProps> = ({
             <div className="p-4 sm:p-6 space-y-4">
               {totals.lineItems.length === 0 ? (
                 <div className="p-4 rounded-xl bg-[#161A23] border border-white/10 text-xs sm:text-sm text-[#A1A1AA] text-center">
-                  Nenhum serviço ou peça de funilaria preenchido até o momento. Preencha os valores nas seções acima.
+                  Nenhum serviço preenchido até o momento. Preencha os valores na seção acima.
                 </div>
               ) : (
                 <div className="overflow-x-auto rounded-xl border border-white/10 bg-[#161A23]">
@@ -1016,24 +1073,12 @@ export const QuoteSheet: React.FC<QuoteSheetProps> = ({
                   </p>
                 </div>
 
-                {/* Category Subtotals & Grand Total */}
+                {/* Subtotals & Grand Total */}
                 <div className="p-4 rounded-xl bg-[#161A23] border border-[#D4AF37]/40 space-y-2">
                   <div className="flex items-center justify-between text-xs sm:text-sm text-[#D4D4D8]">
                     <span>Subtotal Serviços</span>
                     <span className="font-mono-num font-semibold">
                       {formatBRL(totals.servicesSubtotal)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs sm:text-sm text-[#D4D4D8]">
-                    <span>Subtotal Funilaria</span>
-                    <span className="font-mono-num font-semibold">
-                      {formatBRL(totals.funilariaSubtotal)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs sm:text-sm text-[#A1A1AA] pt-1 border-t border-white/10">
-                    <span>Subtotal Bruto</span>
-                    <span className="font-mono-num font-semibold">
-                      {formatBRL(totals.grossSubtotal)}
                     </span>
                   </div>
                   {totals.discountAmount > 0 && (
@@ -1058,12 +1103,12 @@ export const QuoteSheet: React.FC<QuoteSheetProps> = ({
           </section>
 
           {/* ===============================================================
-              SEÇÃO E — CONDIÇÕES DO ORÇAMENTO & ASSINATURAS
+              SEÇÃO D — CONDIÇÕES DO ORÇAMENTO & ASSINATURAS
               =============================================================== */}
           <section className="p-4 sm:p-6 border-t border-white/10 bg-[#11141B] space-y-5">
             <div>
               <h2 className="font-display text-xs sm:text-sm font-bold uppercase tracking-[0.14em] text-[#E7C86A]">
-                Seção E · Condições do Orçamento
+                Seção D · Condições do Orçamento
               </h2>
               <p className="text-xs text-[#A1A1AA] mt-0.5">
                 Informe forma de pagamento, prazos e observações conforme combinado com o cliente.
@@ -1248,13 +1293,10 @@ export const QuoteSheet: React.FC<QuoteSheetProps> = ({
                     <div className="mb-2.5 rounded-lg border border-[#D4AF37]/30 bg-[#FAF9F5] p-2 flex flex-col items-center justify-center">
                       <img
                         src={exclusiveSignature.digitalImageSrc}
-                        alt={`Assinatura exclusiva de ${exclusiveSignature.salespersonName}`}
+                        alt={`Assinatura de ${exclusiveSignature.salespersonName}`}
                         referrerPolicy="no-referrer"
                         className="h-14 max-w-full object-contain"
                       />
-                      <span className="mt-1 text-[10px] font-semibold text-[#52525B]">
-                        Assinatura exclusiva vinculada · {exclusiveSignature.id}
-                      </span>
                     </div>
                   ) : (
                     <div className="mb-2.5 rounded-lg border border-white/10 bg-[#0C0E13] px-3 py-2 text-[11px] text-[#A1A1AA]">
@@ -1342,151 +1384,9 @@ export const QuoteSheet: React.FC<QuoteSheetProps> = ({
           </section>
 
           {/* ===============================================================
-              SEÇÃO F — RESUMO FINAL
+              AÇÕES DO ORÇAMENTO
               =============================================================== */}
           <section className="p-4 sm:p-6 border-t border-[#D4AF37]/35 bg-[#0C0E13] space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <ClipboardCheck className="w-4 h-4 text-[#D4AF37]" aria-hidden="true" />
-                <h2 className="font-display text-xs sm:text-sm font-bold uppercase tracking-[0.14em] text-[#E7C86A]">
-                  Seção F · Resumo Final
-                </h2>
-              </div>
-              <span className="font-mono-num text-xs text-[#22D3EE]">
-                O.S. #{quote.osNumber} · {formatIsoDateToBR(quote.date)}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm">
-              {/* DADOS DO CLIENTE */}
-              <div className="p-3.5 rounded-xl bg-[#161A23] border border-white/10 space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
-                    Dados do Cliente
-                  </span>
-                  <button
-                    type="button"
-                    onClick={onBackToClient}
-                    className="text-[11px] font-semibold text-[#22D3EE] hover:underline cursor-pointer"
-                  >
-                    Editar
-                  </button>
-                </div>
-                <p className="font-bold text-white">{quote.clientName.trim() || 'Não informado'}</p>
-                <p className="text-[#D4D4D8] font-mono-num">{clientPhoneDisplay}</p>
-                <p className="text-[#A1A1AA]">
-                  {vehicleDisplay || 'Veículo não informado'}
-                  {quote.plate ? ` · Placa ${quote.plate}` : ''}
-                </p>
-              </div>
-
-              {/* VENDEDOR */}
-              <div className="p-3.5 rounded-xl bg-[#161A23] border border-white/10 space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
-                    Vendedor Responsável
-                  </span>
-                  <button
-                    type="button"
-                    onClick={onBackToSalesperson}
-                    className="text-[11px] font-semibold text-[#22D3EE] hover:underline cursor-pointer"
-                  >
-                    Trocar
-                  </button>
-                </div>
-                <p className="font-bold text-white">
-                  {salespersonInfo?.name || quote.salesperson}
-                </p>
-                <p className="text-[#E7C86A] font-mono-num">{resolvedSalespersonPhone}</p>
-                <p className="text-[#A1A1AA]">
-                  ID: {salespersonInfo?.id || quote.salespersonId || '-'}
-                </p>
-              </div>
-
-              {/* SERVIÇOS */}
-              <div className="p-3.5 rounded-xl bg-[#161A23] border border-white/10 space-y-1.5">
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
-                  Serviços ({totals.activeServices.length})
-                </span>
-                {totals.activeServices.length === 0 ? (
-                  <p className="text-xs text-[#71717A]">Nenhum serviço selecionado.</p>
-                ) : (
-                  <ul className="space-y-1 text-xs">
-                    {totals.activeServices.map((s) => (
-                      <li key={s.id} className="flex items-center justify-between gap-2">
-                        <span className="text-[#E4E4E7] truncate">
-                          {s.name.trim() || 'Serviço personalizado'}
-                        </span>
-                        <span className="font-mono-num font-bold text-[#E7C86A] shrink-0">
-                          {formatBRL(s.valor)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-
-              {/* FUNILARIA */}
-              <div className="p-3.5 rounded-xl bg-[#161A23] border border-white/10 space-y-1.5">
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
-                  Funilaria ({totals.funilariaItems.length})
-                </span>
-                {totals.funilariaItems.length === 0 ? (
-                  <p className="text-xs text-[#71717A]">Nenhuma peça de funilaria adicionada.</p>
-                ) : (
-                  <ul className="space-y-1 text-xs">
-                    {totals.funilariaItems.map((f) => (
-                      <li key={f.id} className="flex items-center justify-between gap-2">
-                        <span className="text-[#E4E4E7] truncate">
-                          {f.partName} ({f.serviceTypes.join(', ')})
-                        </span>
-                        <span className="font-mono-num font-bold text-[#E7C86A] shrink-0">
-                          {formatBRL(f.unitValue * Math.max(1, f.quantity))}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-
-              {/* VALORES */}
-              <div className="p-3.5 rounded-xl bg-[#161A23] border border-white/10 space-y-1">
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
-                  Valores
-                </span>
-                <p className="text-xs text-[#D4D4D8] flex justify-between">
-                  <span>Subtotal bruto:</span>
-                  <span className="font-mono-num">{formatBRL(totals.grossSubtotal)}</span>
-                </p>
-                <p className="text-xs text-[#22D3EE] flex justify-between">
-                  <span>Desconto:</span>
-                  <span className="font-mono-num">{formatBRL(totals.discountAmount)}</span>
-                </p>
-                <p className="text-sm font-extrabold text-[#E7C86A] flex justify-between pt-1 border-t border-white/10">
-                  <span>Total Final:</span>
-                  <span className="font-mono-num">{formatBRL(totals.totalGeneral)}</span>
-                </p>
-              </div>
-
-              {/* CONDIÇÕES */}
-              <div className="p-3.5 rounded-xl bg-[#161A23] border border-white/10 space-y-1 text-xs">
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
-                  Condições
-                </span>
-                <p className="text-[#E4E4E7]">
-                  Pagamento: {quote.paymentMethod || 'A combinar'}
-                  {quote.paymentConditions ? ` · ${quote.paymentConditions}` : ''}
-                </p>
-                <p className="text-[#D4D4D8]">
-                  Prazo: {quote.executionDeadline || 'A combinar'} · Validade:{' '}
-                  {quote.validityDays || 30} dias
-                </p>
-                {quote.observations.trim() && (
-                  <p className="text-[#A1A1AA] line-clamp-2">Obs.: {quote.observations}</p>
-                )}
-              </div>
-            </div>
-
             {finalizeWarning && (
               <div
                 role="alert"

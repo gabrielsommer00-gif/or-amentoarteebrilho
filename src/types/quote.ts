@@ -15,6 +15,8 @@ export interface ServiceRow {
   martelinhoNote: string;
   pintura: boolean;
   pinturaNote: string;
+  funilaria: boolean;
+  funilariaNote: string;
   pecas: string;
   /** Numeric value in BRL (e.g. 350.5) */
   valor: number;
@@ -127,7 +129,8 @@ export interface QuoteData {
   plate: string;
   year: string;
   services: ServiceRow[];
-  funilariaItems: FunilariaItem[];
+  /** Legacy field preserved strictly for safe migration of previously saved quotes */
+  funilariaItems?: FunilariaItem[];
   discountType: DiscountType;
   discountValue: number;
   discountInput: string;
@@ -240,6 +243,8 @@ export function createInitialServices(): ServiceRow[] {
     martelinhoNote: '',
     pintura: false,
     pinturaNote: '',
+    funilaria: false,
+    funilariaNote: '',
     pecas: '',
     valor: 0,
     valorInput: '',

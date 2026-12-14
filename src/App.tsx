@@ -13,6 +13,7 @@ import {
   resolveSalespersonInfo,
 } from './types/quote';
 import { SalespersonSignatureRecord } from './types/signatures';
+import { migrateLegacyFunilariaToServices } from './utils/quoteCalculations';
 import { loadSignatureRecords, saveSignatureRecords } from './utils/signatureRegistry';
 
 const STORAGE_KEY = 'arte_brilho_orcamento_v1';
@@ -54,9 +55,9 @@ function loadSavedQuote(): QuoteData {
       clientAdditionalInfo: parsed.clientAdditionalInfo ?? '',
       services:
         Array.isArray(parsed.services) && parsed.services.length > 0
-          ? parsed.services
-          : base.services,
-      funilariaItems: Array.isArray(parsed.funilariaItems) ? parsed.funilariaItems : [],
+          ? migrateLegacyFunilariaToServices(parsed.services, parsed.funilariaItems)
+          : migrateLegacyFunilariaToServices(base.services, parsed.funilariaItems),
+      funilariaItems: [],
     };
   } catch {
     return createInitialQuoteData('');
@@ -120,13 +121,14 @@ export default function App() {
     ) {
       return true;
     }
-    if ((quote.funilariaItems?.length ?? 0) > 0) {
-      return true;
-    }
     return quote.services.some(
       (s) =>
         s.martelinho ||
         s.pintura ||
+        s.funilaria ||
+        s.martelinhoNote.trim() !== '' ||
+        s.pinturaNote.trim() !== '' ||
+        s.funilariaNote.trim() !== '' ||
         s.pecas.trim() !== '' ||
         s.valor > 0 ||
         s.isCustom
@@ -200,10 +202,8 @@ export default function App() {
         <FinalReviewScreen
           quote={quote}
           signatureRecords={signatureRecords}
-          onChange={setQuote}
           onBackToQuote={() => navigateTo('quote')}
           onEditClient={() => navigateTo('client')}
-          onNavigateStep={navigateTo}
           onResetQuote={handleResetQuote}
         />
       )}

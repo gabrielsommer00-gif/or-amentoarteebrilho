@@ -90,11 +90,11 @@ export const StepProgressBar: React.FC<StepProgressBarProps> = ({
         <span>
           {currentStep === 'salesperson' && 'Etapa 1 de 3 — Identificação do vendedor'}
           {currentStep === 'client' && 'Etapa 2 de 3 — Cadastro do cliente e veículo'}
-          {currentStep === 'quote' && 'Etapa 3 de 3 — Montagem completa do orçamento'}
-          {currentStep === 'review' && 'Etapa Final — Conferência e envio pelo WhatsApp'}
+          {(currentStep === 'quote' || currentStep === 'review') &&
+            'Etapa 3 de 3 — Orçamento comercial'}
         </span>
         <span className="font-mono-num text-[#E7C86A] font-semibold whitespace-nowrap">
-          {currentStep === 'review' ? 'Conferência' : `Passo ${Math.min(currentRank, 3)}/3`}
+          Passo {Math.min(currentRank, 3)}/3
         </span>
       </div>
     </nav>

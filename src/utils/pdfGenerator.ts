@@ -2,7 +2,6 @@ import { jsPDF } from 'jspdf';
 import { renderBrandLogoPngDataUrl } from '../components/BrandLogo';
 import {
   COMPANY_INFO,
-  FunilariaItem,
   QuoteData,
   resolveSalespersonInfo,
 } from '../types/quote';
@@ -17,6 +16,7 @@ import {
 import {
   buildVehicleDisplayName,
   calculateQuoteTotals,
+  getUnifiedServiceRows,
   isServiceRowActive,
 } from './quoteCalculations';
 import {
@@ -107,19 +107,21 @@ export async function generateQuotePdf(
 
   const totals = calculateQuoteTotals(quote);
 
-  // Table columns matching reference screenshot layout (total = 190mm)
+  // Unified table columns (total = 190mm): Martelinho | Pintura | Funilaria | Peças / Serviços | Valor
   const colW = {
-    martelinho: 24,
-    pintura: 24,
-    service: 110,
+    martelinho: 22,
+    pintura: 20,
+    funilaria: 20,
+    service: 96,
     valor: 32,
   };
 
   const colX = {
     martelinho: MARGIN,
     pintura: MARGIN + colW.martelinho,
-    service: MARGIN + colW.martelinho + colW.pintura,
-    valor: MARGIN + colW.martelinho + colW.pintura + colW.service,
+    funilaria: MARGIN + colW.martelinho + colW.pintura,
+    service: MARGIN + colW.martelinho + colW.pintura + colW.funilaria,
+    valor: MARGIN + colW.martelinho + colW.pintura + colW.funilaria + colW.service,
   };
 
   let y = MARGIN;
@@ -283,6 +285,7 @@ export async function generateQuotePdf(
     doc.setDrawColor(...COLOR_BORDER_DARK);
     doc.setLineWidth(0.2);
     doc.line(colX.pintura, startY + 1, colX.pintura, startY + thH - 1);
+    doc.line(colX.funilaria, startY + 1, colX.funilaria, startY + thH - 1);
     doc.line(colX.service, startY + 1, colX.service, startY + thH - 1);
     doc.line(colX.valor, startY + 1, colX.valor, startY + thH - 1);
 
@@ -291,13 +294,16 @@ export async function generateQuotePdf(
     doc.line(MARGIN, startY + thH, MARGIN + CONTENT_W, startY + thH);
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.4);
+    doc.setFontSize(6.9);
     doc.setTextColor(...COLOR_GOLD_LIGHT);
 
     doc.text('MARTELINHO', colX.martelinho + colW.martelinho / 2, startY + 4.9, {
       align: 'center',
     });
     doc.text('PINTURA', colX.pintura + colW.pintura / 2, startY + 4.9, {
+      align: 'center',
+    });
+    doc.text('FUNILARIA', colX.funilaria + colW.funilaria / 2, startY + 4.9, {
       align: 'center',
     });
     doc.text('PEÇAS / SERVIÇOS', colX.service + 3, startY + 4.9);
@@ -349,7 +355,7 @@ export async function generateQuotePdf(
 
   y = drawTableHeader(y);
 
-  const visibleServices = quote.services;
+  const visibleServices = getUnifiedServiceRows(quote);
 
   visibleServices.forEach((row, index) => {
     const active = isServiceRowActive(row);
@@ -359,6 +365,7 @@ export async function generateQuotePdf(
     const pecasText = row.pecas.trim();
     const martNote = row.martelinhoNote.trim();
     const pintNote = row.pinturaNote.trim();
+    const funNote = row.funilariaNote.trim();
 
     doc.setFont('helvetica', active ? 'bold' : 'normal');
     doc.setFontSize(7.8);
@@ -371,7 +378,7 @@ export async function generateQuotePdf(
       : [];
 
     const totalTextLines = serviceLines.length + pecasLines.length;
-    const noteExtra = martNote || pintNote ? 2.4 : 0;
+    const noteExtra = martNote || pintNote || funNote ? 2.4 : 0;
     const rowH = Math.max(5.4, totalTextLines * 3.35 + 2.1 + noteExtra);
 
     if (y + rowH > MAX_Y) {
@@ -389,6 +396,7 @@ export async function generateQuotePdf(
     doc.rect(MARGIN, y, CONTENT_W, rowH, 'FD');
 
     doc.line(colX.pintura, y, colX.pintura, y + rowH);
+    doc.line(colX.funilaria, y, colX.funilaria, y + rowH);
     doc.line(colX.service, y, colX.service, y + rowH);
     doc.line(colX.valor, y, colX.valor, y + rowH);
 
@@ -402,9 +410,9 @@ export async function generateQuotePdf(
       doc.text('X', colX.martelinho + colW.martelinho / 2, xPosY, { align: 'center' });
       if (martNote) {
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize(6.1);
+        doc.setFontSize(5.9);
         doc.setTextColor(...COLOR_TEXT_MUTED);
-        doc.text(martNote.slice(0, 14), colX.martelinho + colW.martelinho / 2, y + rowH - 1.2, {
+        doc.text(martNote.slice(0, 12), colX.martelinho + colW.martelinho / 2, y + rowH - 1.2, {
           align: 'center',
         });
       }
@@ -420,15 +428,33 @@ export async function generateQuotePdf(
       doc.text('X', colX.pintura + colW.pintura / 2, xPosY, { align: 'center' });
       if (pintNote) {
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize(6.1);
+        doc.setFontSize(5.9);
         doc.setTextColor(...COLOR_TEXT_MUTED);
-        doc.text(pintNote.slice(0, 14), colX.pintura + colW.pintura / 2, y + rowH - 1.2, {
+        doc.text(pintNote.slice(0, 12), colX.pintura + colW.pintura / 2, y + rowH - 1.2, {
           align: 'center',
         });
       }
     }
 
-    // Column 3: Peças / Serviços
+    // Column 3: Funilaria
+    const funMarked = row.funilaria || funNote.length > 0;
+    if (funMarked) {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.2);
+      doc.setTextColor(...COLOR_INK);
+      const xPosY = funNote ? y + 3.4 : y + rowH / 2 + 1.1;
+      doc.text('X', colX.funilaria + colW.funilaria / 2, xPosY, { align: 'center' });
+      if (funNote) {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(5.9);
+        doc.setTextColor(...COLOR_TEXT_MUTED);
+        doc.text(funNote.slice(0, 12), colX.funilaria + colW.funilaria / 2, y + rowH - 1.2, {
+          align: 'center',
+        });
+      }
+    }
+
+    // Column 4: Peças / Serviços
     let textCursorY = y + 3.7;
     doc.setFont('helvetica', active ? 'bold' : 'normal');
     doc.setFontSize(7.8);
@@ -448,7 +474,7 @@ export async function generateQuotePdf(
       });
     }
 
-    // Column 4: Valor (R$)
+    // Column 5: Valor (R$)
     if (row.valor > 0) {
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(8.0);
@@ -467,186 +493,6 @@ export async function generateQuotePdf(
 
     y += rowH;
   });
-
-  // =========================================================================
-  // 4B. FUNILARIA TABLE (only rendered when items are present)
-  // =========================================================================
-  const funilariaItems: FunilariaItem[] = totals.funilariaItems;
-
-  if (funilariaItems.length > 0) {
-    y += 3.5;
-
-    const funW = {
-      part: 56,
-      service: 78,
-      qtyUnit: 28,
-      valor: 28,
-    };
-    const funX = {
-      part: MARGIN,
-      service: MARGIN + funW.part,
-      qtyUnit: MARGIN + funW.part + funW.service,
-      valor: MARGIN + funW.part + funW.service + funW.qtyUnit,
-    };
-
-    const drawFunilariaHeader = (startY: number): number => {
-      const thH = 7.4;
-      doc.setFillColor(...COLOR_CHARCOAL);
-      doc.setDrawColor(...COLOR_CHARCOAL);
-      doc.setLineWidth(0.3);
-      doc.rect(MARGIN, startY, CONTENT_W, thH, 'FD');
-
-      doc.setDrawColor(...COLOR_BORDER_DARK);
-      doc.setLineWidth(0.2);
-      doc.line(funX.service, startY + 1, funX.service, startY + thH - 1);
-      doc.line(funX.qtyUnit, startY + 1, funX.qtyUnit, startY + thH - 1);
-      doc.line(funX.valor, startY + 1, funX.valor, startY + thH - 1);
-
-      doc.setDrawColor(...COLOR_GOLD);
-      doc.setLineWidth(0.5);
-      doc.line(MARGIN, startY + thH, MARGIN + CONTENT_W, startY + thH);
-
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7.4);
-      doc.setTextColor(...COLOR_GOLD_LIGHT);
-
-      doc.text('FUNILARIA — PEÇA', funX.part + 3, startY + 4.9);
-      doc.text('SERVIÇO(S) / DANO / OBS.', funX.service + 3, startY + 4.9);
-      doc.text('QTD × UNIT.', funX.qtyUnit + funW.qtyUnit / 2, startY + 4.9, {
-        align: 'center',
-      });
-      doc.text('VALOR (R$)', funX.valor + funW.valor - 3, startY + 4.9, {
-        align: 'right',
-      });
-
-      return startY + thH;
-    };
-
-    if (y + 18 > MAX_Y) {
-      drawContinuationPage();
-    }
-
-    y = drawFunilariaHeader(y);
-
-    funilariaItems.forEach((item, idx) => {
-      const safeQty = Math.max(1, Number(item.quantity) || 1);
-      const unitVal = Number(item.unitValue) || 0;
-      const itemTotal = unitVal * safeQty;
-
-      const partTitle = `${String(idx + 1).padStart(2, '0')}. ${item.partName}`;
-      const catLabel = item.categoryLabel;
-      const servicesText =
-        item.serviceTypes && item.serviceTypes.length > 0
-          ? item.serviceTypes.join(' · ')
-          : 'Funilaria';
-
-      const detailParts: string[] = [];
-      if (item.damageLevel) detailParts.push(`Avaria: ${item.damageLevel}`);
-      if (item.damageDescription?.trim()) detailParts.push(`Dano: ${item.damageDescription.trim()}`);
-      if (item.notes?.trim()) detailParts.push(`Obs.: ${item.notes.trim()}`);
-      const detailsJoined = detailParts.join('  |  ');
-
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7.6);
-      const partLines = doc.splitTextToSize(partTitle, funW.part - 5) as string[];
-
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7.4);
-      const serviceLines = doc.splitTextToSize(servicesText, funW.service - 5) as string[];
-
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(6.8);
-      const noteLines = detailsJoined
-        ? (doc.splitTextToSize(detailsJoined, funW.service - 5) as string[])
-        : [];
-
-      const leftLinesCount = partLines.length + 1;
-      const rightLinesCount = serviceLines.length + noteLines.length;
-      const maxLines = Math.max(leftLinesCount, rightLinesCount, 2);
-      const rowH = Math.max(8.6, maxLines * 3.4 + 2.6);
-
-      if (y + rowH > MAX_Y) {
-        drawContinuationPage();
-        y = drawFunilariaHeader(y);
-      }
-
-      if (idx % 2 === 0) {
-        doc.setFillColor(...COLOR_IVORY_ROW);
-      } else {
-        doc.setFillColor(255, 255, 255);
-      }
-      doc.setDrawColor(...COLOR_BORDER);
-      doc.setLineWidth(0.22);
-      doc.rect(MARGIN, y, CONTENT_W, rowH, 'FD');
-
-      doc.line(funX.service, y, funX.service, y + rowH);
-      doc.line(funX.qtyUnit, y, funX.qtyUnit, y + rowH);
-      doc.line(funX.valor, y, funX.valor, y + rowH);
-
-      // Col 1: Category + Part Name
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(6.1);
-      doc.setTextColor(...COLOR_TEXT_MUTED);
-      doc.text(catLabel, funX.part + 3, y + 3.3);
-
-      let partCursorY = y + 6.6;
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7.6);
-      doc.setTextColor(...COLOR_INK);
-      partLines.forEach((line) => {
-        doc.text(line, funX.part + 3, partCursorY);
-        partCursorY += 3.3;
-      });
-
-      // Col 2: Services + Damage + Notes
-      let srvCursorY = y + 3.8;
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7.4);
-      doc.setTextColor(...COLOR_INK);
-      serviceLines.forEach((line) => {
-        doc.text(line, funX.service + 3, srvCursorY);
-        srvCursorY += 3.4;
-      });
-
-      if (noteLines.length > 0) {
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(6.8);
-        doc.setTextColor(...COLOR_TEXT_MUTED);
-        noteLines.forEach((line) => {
-          doc.text(line, funX.service + 3, srvCursorY);
-          srvCursorY += 3.2;
-        });
-      }
-
-      // Col 3: Qtd x Unit
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7.2);
-      doc.setTextColor(...COLOR_INK);
-      doc.text(
-        `${safeQty} × ${unitVal > 0 ? formatBRL(unitVal) : '-'}`,
-        funX.qtyUnit + funW.qtyUnit / 2,
-        y + 4.4,
-        { align: 'center' }
-      );
-
-      // Col 4: Row Total
-      if (itemTotal > 0) {
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8.0);
-        doc.setTextColor(...COLOR_INK);
-        doc.text(formatBRL(itemTotal), funX.valor + funW.valor - 3, y + 4.4, {
-          align: 'right',
-        });
-      } else {
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(7.6);
-        doc.setTextColor(175, 175, 182);
-        doc.text('-', funX.valor + funW.valor - 3, y + 4.4, { align: 'right' });
-      }
-
-      y += rowH;
-    });
-  }
 
   y += 3.5;
 
@@ -682,22 +528,12 @@ export async function generateQuotePdf(
       : [];
 
   // Calculate financial rows needed inside right box
-  const financialRows: { label: string; value: string; accent?: boolean }[] = [];
-  if (totals.funilariaSubtotal > 0) {
-    financialRows.push({
-      label: 'Subtotal Serviços:',
-      value: formatBRL(totals.servicesSubtotal),
-    });
-    financialRows.push({
-      label: 'Subtotal Funilaria:',
-      value: formatBRL(totals.funilariaSubtotal),
-    });
-  } else {
-    financialRows.push({
+  const financialRows: { label: string; value: string; accent?: boolean }[] = [
+    {
       label: 'Subtotal:',
-      value: formatBRL(totals.grossSubtotal),
-    });
-  }
+      value: formatBRL(totals.servicesSubtotal),
+    },
+  ];
   if (totals.discountAmount > 0) {
     financialRows.push({
       label: 'Desconto:',
